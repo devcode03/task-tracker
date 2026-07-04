@@ -1,11 +1,16 @@
 'use client';
 
+import TaskItem from "@/components/tasks/TaskItem";
+
 import ProgressRing from "@/components/ui/ProgressRing";
 import StatPills from "@/components/ui/StatPills";
 import { formatDateLabel, todayKey } from "@/lib/utils";
-export default function TodayPage(){
+import AddTask from "@/components/tasks/AddTask";
+
+
+export default function TodayPage() {
     const key = todayKey();
-    const {dayFull, num, month, year} = formatDateLabel(key);
+    const { dayFull, num, month, year } = formatDateLabel(key);
     return (
         <main className="pb-20">
             <header className="pt-14 px-6 pb-4 relative">
@@ -17,7 +22,11 @@ export default function TodayPage(){
                     <span className="text-[10px] text-[var(--tx2)] font-[family-name:var(--fm)] tracking-wider">today</span>
                 </div>
             </header>
-            <StatPills completed={3} failed={1} pending={1}/>
+            <StatPills completed={3} failed={1} pending={1} />
+            <section className="px-4 flex flex-col gap-2 mt-2">
+                {MOCK_TASKS.map(task => <TaskItem key={task.id} task={task} />)}
+            </section>
+                <AddTask/>
         </main>
     );
 }
