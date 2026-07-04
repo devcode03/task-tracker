@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { Chk, Plus, Xx } from "../ui/Icons";
 
-export default function AddTask() {
+type AddTasksProps = {
+    onAdd: (text: string) => void;
+}
+
+
+export default function AddTask({onAdd} : AddTasksProps) {
     const [isAdding, setIsAdding] = useState(false);
     const [text, setText] = useState("");
     return (
@@ -28,6 +33,7 @@ export default function AddTask() {
                     />
                     <button
                         onClick={() => {
+                            onAdd(text)
                             setIsAdding(false);
                             setText("");
                         }}

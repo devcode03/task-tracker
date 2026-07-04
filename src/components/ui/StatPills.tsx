@@ -13,8 +13,8 @@ export default function StatPills({ completed, failed, pending }: StatPillsProps
     return (
         <div className="flex gap-3 px-4 pb-5">
             <StatPill value={completed} label="Completed" color="var(--co)" />
-            <StatPill value={completed} label="Failed" color="var(--fa)" />
-            <StatPill value={completed} label="Pending" color="var(--tx)" />
+            <StatPill value={failed} label="Failed" color="var(--fa)" />
+            <StatPill value={pending} label="Pending" color="var(--tx)" />
         </div>
     )
 }
