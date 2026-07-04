@@ -1,8 +1,9 @@
-import {Outfit, JetBrains_Mono} from "next/font/google";
+import { Outfit, JetBrains_Mono } from "next/font/google";
 import { Cormorant_Garamond } from "next/font/google";
 import { Metadata } from "next";
 import "./globals.css";
 import BottomNav from "@/components/layout/BottomNav";
+import { TaskStoreProvider } from "@/context/TaskContext";
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -37,10 +38,12 @@ export default function RootLayout({
     >
       <body>
         <div className="max-w-sm mx-auto min-h-screen relative overflow-hidden">
-          {children}
-          <BottomNav />
+          <TaskStoreProvider>
+            {children}
+            <BottomNav />
+          </TaskStoreProvider>
         </div>
-        </body>
+      </body>
     </html>
   );
 }

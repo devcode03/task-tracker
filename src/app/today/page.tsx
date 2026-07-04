@@ -6,12 +6,13 @@ import ProgressRing from "@/components/ui/ProgressRing";
 import StatPills from "@/components/ui/StatPills";
 import { formatDateLabel, todayKey } from "@/lib/utils";
 import AddTask from "@/components/tasks/AddTask";
-import useTaskStore from "@/hooks/useTaskStore";
+import { useTaskContext } from "@/context/TaskContext";
 
 
 export default function TodayPage() {
     const key = todayKey();
-    const { tasks, addTask, markTask, deleteTask, editTask } = useTaskStore(key);
+    const { data, addTask, markTask, deleteTask, editTask } = useTaskContext();
+    const tasks = data[key] ?? [];
     const { dayFull, num, month, year } = formatDateLabel(key);
     const completed = tasks.filter(t => t.status === 'completed').length;
     const failed = tasks.filter(t => t.status === 'failed').length;
@@ -31,9 +32,14 @@ export default function TodayPage() {
             <StatPills completed={completed} failed={failed} pending={pending} />
             <section className="px-4 flex flex-col gap-2 mt-2">
                 <p className="uppercase text-(--tx2) text-[10px] [font-family:var(--fm)] tracking-wider">Tasks for today</p>
-                {tasks.map((task) =>( <TaskItem key={task.id} task={task} onMark={markTask} onDelete={deleteTask} onEdit={editTask} />))}
+                {tasks.map((task) =>( <TaskItem
+                    key={task.id}
+                    task={task}
+                    onMark={(id, status) => markTask(key, id, status)}
+                    onDelete={(id) => deleteTask(key, id)}
+                    onEdit={(id, text) => editTask(key, id, text)} />))}
             </section>
-            <AddTask onAdd={addTask}/>
+            <AddTask onAdd={(text) => addTask(key,text)}/>
         </main>
     );
 }
