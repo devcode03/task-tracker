@@ -41,16 +41,25 @@ export default function TodayPage() {
         <p className="uppercase text-(--tx2) text-[10px] [font-family:var(--fm)] tracking-wider">
           Tasks for today
         </p>
-        {tasks.map((task) => (
-          <TaskItem
-            canMark={true}
-            key={task.id}
-            task={task}
-            onMark={(id, status) => markTask(key, id, status)}
-            onDelete={(id) => deleteTask(key, id)}
-            onEdit={(id, text) => editTask(key, id, text)}
-          />
-        ))}
+        {tasks.length === 0 ? (
+          <div className="text-center py-10">
+            <p className="text-(--tx3) text-sm italic ">
+              No Tasks Yet ── start planning your day
+            </p>
+            <p className="text-(--tx3) text-2xl mt-2">✨</p>
+          </div>
+        ) : (
+          tasks.map((task) => (
+            <TaskItem
+              canMark={true}
+              key={task.id}
+              task={task}
+              onMark={(id, status) => markTask(key, id, status)}
+              onDelete={(id) => deleteTask(key, id)}
+              onEdit={(id, text) => editTask(key, id, text)}
+            />
+          ))
+        )}
       </section>
       <AddTask
         placeHolder="What do you want to accomplish?"

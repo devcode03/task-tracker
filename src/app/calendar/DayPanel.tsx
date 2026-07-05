@@ -23,10 +23,10 @@ export default function DayPanel({ selDay, todayStr }: DayPanelProps) {
     <div className="mx-4 mt-3 bg-(--s1) border border-(--br) rounded-2xl p-4">
       <div className="flex items-start justify-between mb-4">
         <div>
-          <h2 className="text-2xl font-[family-name:var(--fd)] font-semibold">
+          <h2 className="text-2xl font-(family-name:--fd) font-semibold">
             {selLabel.dayFull}, {selLabel.month} {selLabel.num}
           </h2>
-          <p className="text-[11px] font-[family-name:var(--fm)]  uppercase mt-1 text-(--tx3) tracking-widest">
+          <p className="text-[11px] font-(family-name:--fm)  uppercase mt-1 text-(--tx3) tracking-widest">
             {isToday
               ? "Today"
               : isFuture
@@ -34,7 +34,7 @@ export default function DayPanel({ selDay, todayStr }: DayPanelProps) {
                 : `Past · ${selDone}/${selTasks.length}`}
           </p>
         </div>
-        <span className="text-[11px] rounded-full font-[family-name:var(--fm)] bg-(--s3) text-(--tx2) px-3 py-1">
+        <span className="text-[11px] rounded-full font-(family-name:--fm) bg-(--s3) text-(--tx2) px-3 py-1">
           {selTasks.length} task{selTasks.length !== 1 ? "s" : ""}
         </span>
       </div>

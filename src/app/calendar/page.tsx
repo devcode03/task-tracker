@@ -130,7 +130,7 @@ export default function CalendarPage() {
                 {d}
               </span>
               {dayTasks.length > 0 && (
-                <div className="flex gap-[3px]">
+                <div className="flex gap-0.75">
                   {hasComp && (
                     <div className="w-1 h-1 rounded-full bg-(--co)" />
                   )}

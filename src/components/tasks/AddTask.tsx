@@ -28,6 +28,18 @@ export default function AddTask({ onAdd, placeHolder }: AddTasksProps) {
             onChange={(e) => {
               setText(e.target.value);
             }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                onAdd(text);
+                setText("");
+                setIsAdding(false);
+              }
+              if (e.key === "Escape") {
+                setText("");
+                setIsAdding(false);
+              }
+            }}
+            autoFocus
             placeholder={placeHolder}
             className="flex-1 bg-transparent outline-none text-sm text-(--tx) placeholder:text-(--tx3)"
           />
