@@ -3,35 +3,8 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { TaskData, TaskStatus } from "@/lib/types";
 import { todayKey, uid } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 
-const MOCK_TASKS: TaskData = {
-  "2026-07-04": [
-    { id: "y1", text: "Review yesterday's notes", status: "completed" },
-    { id: "y2", text: "Plan today's priorities", status: "completed" },
-    { id: "y3", text: "Clear inbox", status: "failed" },
-  ],
-  "2026-07-05": [
-    { id: "t1", text: "Finish dashboard UI", status: "completed" },
-    { id: "t2", text: "Write unit tests", status: "pending" },
-    { id: "t3", text: "Refactor task card styles", status: "pending" },
-    { id: "t4", text: "Deploy preview build", status: "failed" },
-  ],
-  "2026-07-06": [
-    { id: "tm1", text: "Prepare sprint backlog", status: "pending" },
-    { id: "tm2", text: "Sync with design", status: "pending" },
-    { id: "tm3", text: "Polish animation timing", status: "completed" },
-  ],
-  "2026-07-07": [
-    { id: "f1", text: "Release v1.1.0", status: "pending" },
-    { id: "f2", text: "Monitor error logs", status: "pending" },
-  ],
-  "2026-07-08": [
-    { id: "a1", text: "Task 1", status: "completed" },
-    { id: "a2", text: "Task 2", status: "pending" },
-    { id: "a3", text: "Task 3", status: "failed" },
-    { id: "a4", text: "Task 4", status: "pending" },
-  ],
-};
 type TaskContextValue = {
   data: TaskData;
   addTask: (dayKey: string, text: string) => void;
@@ -39,111 +12,114 @@ type TaskContextValue = {
   deleteTask: (dayKey: string, id: string) => void;
   editTask: (dayKey: string, id: string, text: string) => void;
 };
-const STORAGE_KEY = "LuffyZoro@03";
+
 const TaskContext = createContext<TaskContextValue | null>(null);
 
 export function TaskStoreProvider({ children }: { children: React.ReactNode }) {
-  const [data, setData] = useState<TaskData>(MOCK_TASKS);
+  const [data, setData] = useState<TaskData>();
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setData(parsed);
+    async function fetchTasks() {
+      const { data: rows, error } = await supabase
+        .from("tasks")
+        .select("*")
+        .order("created_at", { ascending: true });
+
+      if (error || !rows) {
+        setLoaded(true);
+        return;
       }
-    } catch {}
-    setLoaded(true);
-  }, []);
 
-  useEffect(() => {
-    if (!loaded) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {}
-  }, [data, loaded]);
+      const shaped: TaskData = {};
+      for (const row of rows) {
+        const key = row.day_key as string;
+        if (!shaped[key]) shaped[key] = [];
+        shaped[key].push({
+          id: row.id,
+          text: row.text,
+          status: row.status as TaskStatus,
+        });
+      }
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      const raw: TaskData = saved ? JSON.parse(saved) : MOCK_TASKS;
-
-      // Auto-fail: any past pending task becomes failed
       const todayStr = todayKey();
-      const processed: TaskData = {};
-
-      for (const [key, tasks] of Object.entries(raw)) {
+      for (const [key, tasks] of Object.entries(shaped)) {
         if (key < todayStr) {
-          // past day — fail all pending
-          processed[key] = tasks.map((t) =>
+          shaped[key] = tasks.map((t) =>
             t.status === "pending" ? { ...t, status: "failed" as const } : t,
           );
-        } else {
-          processed[key] = tasks;
         }
       }
-
-      setData(processed);
-    } catch {
-      setData(MOCK_TASKS);
+      setData(shaped);
+      setLoaded(true);
     }
-    setLoaded(true);
+    fetchTasks();
   }, []);
 
-  function addTask(dayKey: string, text: string) {
+  async function addTask(dayKey: string, text: string) {
     const value = text.trim();
     if (!value) return;
+
+    const newId = uid();
 
     setData((prev) => ({
       ...prev,
       [dayKey]: [
-        ...(prev[dayKey] ?? []),
-        { id: uid(), text: value, status: "pending" },
+        ...(prev?.[dayKey] ?? []),
+        { id: newId, text: value, status: "pending" },
       ],
     }));
+
+    await supabase.from("tasks").insert({
+      id: newId,
+      day_key: dayKey,
+      text: value,
+      status: "pending",
+    });
   }
 
-  function markTask(dayKey: string, id: string, status: TaskStatus) {
+  async function markTask(dayKey: string, id: string, status: TaskStatus) {
     setData((prev) => ({
       ...prev,
-      [dayKey]: (prev[dayKey] ?? []).map((task) =>
+      [dayKey]: (prev?.[dayKey] ?? []).map((task) =>
         task.id === id ? { ...task, status } : task,
       ),
     }));
+
+    await supabase.from("tasks").update({ status }).eq("id", id);
   }
 
-  function deleteTask(dayKey: string, id: string) {
+  async function deleteTask(dayKey: string, id: string) {
     setData((prev) => ({
       ...prev,
-      [dayKey]: (prev[dayKey] ?? []).filter((task) => task.id !== id),
+      [dayKey]: (prev?.[dayKey] ?? []).filter((task) => task.id !== id),
     }));
+
+    await supabase.from("tasks").delete().eq("id", id);
   }
 
-  function editTask(dayKey: string, id: string, text: string) {
+  async function editTask(dayKey: string, id: string, text: string) {
     const value = text.trim();
     if (!value) return;
 
     setData((prev) => ({
       ...prev,
-      [dayKey]: (prev[dayKey] ?? []).map((task) =>
+      [dayKey]: (prev?.[dayKey] ?? []).map((task) =>
         task.id === id ? { ...task, text: value } : task,
       ),
     }));
+
+    await supabase.from("tasks").update({ text: value }).eq("id", id);
   }
   return (
     <TaskContext.Provider
-      value={{ data, addTask, deleteTask, markTask, editTask }}
+      value={{ data: data ?? {}, addTask, deleteTask, markTask, editTask }}
     >
       {loaded ? (
         children
       ) : (
         <div className="flex items-center justify-center min-h-screen">
-          <div
-            className="w-10 h-10 rounded-full border-2 
-      border-[var(--br)] border-t-[var(--ac)]
-      animate-spin"
-          />
+          <div className="w-10 h-10 rounded-full border-2 border-[var(--br)] border-t-[var(--ac)] animate-spin" />
         </div>
       )}
     </TaskContext.Provider>

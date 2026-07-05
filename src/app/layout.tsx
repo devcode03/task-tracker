@@ -9,21 +9,21 @@ const outfit = Outfit({
   subsets: ["latin"],
   variable: "--font-body",
   display: "swap",
-})
+});
 
 const jetBrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
-})
+});
 const cormorantGarmond = Cormorant_Garamond({
   subsets: ["latin"],
   variable: "--font-serif",
   display: "swap",
-})
+});
 export const metadata: Metadata = {
-  title: "Daylo",
-  description: "Plan your day. Track your tasks. Stay on top — with Daylo.",
+  title: "Flow",
+  description: "Plan your day. Track your tasks. Stay on top — with Flow.",
 };
 
 export default function RootLayout({
