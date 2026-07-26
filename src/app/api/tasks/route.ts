@@ -1,3 +1,4 @@
+import { auth } from "@/auth";
 import { todayKey } from "@/lib/utils";
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
@@ -8,9 +9,16 @@ const supabase = createClient(
 );
 
 export async function GET(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
   const userId = req.nextUrl.searchParams.get("userId");
   if (!userId)
-    return NextResponse.json({ error: "Missing User ID" }, { status: 400 });
+    return NextResponse.json({ error: "Missing UserId" }, { status: 400 });
+
+  if (session.user.id !== userId)
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const todayStr = todayKey();
 
@@ -44,13 +52,36 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
   const { userId, dayKey, task } = await req.json();
+
+  if (session.user.id !== userId)
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  const text = typeof task?.text === "string" ? task.text.trim() : "";
+  if (!text)
+    return NextResponse.json(
+      { error: "Task text is required" },
+      { status: 400 },
+    );
+  if (text.length > 500)
+    return NextResponse.json(
+      { error: "Task text must be 500 characters or fewer" },
+      { status: 400 },
+    );
+
+  const allowedStatuses = ["pending", "done", "failed"];
+  if (!allowedStatuses.includes(task?.status))
+    return NextResponse.json({ error: "Invalid task status" }, { status: 400 });
 
   const { error } = await supabase.from("tasks").insert({
     id: task.id,
     user_id: userId,
     day_key: dayKey,
-    text: task.text,
+    text,
     status: task.status,
   });
 
@@ -61,8 +92,21 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
   const { id, updates } = await req.json();
-  const { error } = await supabase.from("tasks").update(updates).eq("id", id);
+
+  const allowedStatuses = ["pending", "done", "failed"];
+  if (!allowedStatuses.includes(updates?.status))
+    return NextResponse.json({ error: "Invalid task status" }, { status: 400 });
+
+  const { error } = await supabase
+    .from("tasks")
+    .update({ status: updates.status })
+    .eq("id", id)
+    .eq("user_id", session.user.id);
 
   if (error)
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -71,8 +115,16 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
   const { id } = await req.json();
-  const { error } = await supabase.from("tasks").delete().eq("id", id);
+  const { error } = await supabase
+    .from("tasks")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", session.user.id);
 
   if (error)
     return NextResponse.json({ error: error.message }, { status: 500 });

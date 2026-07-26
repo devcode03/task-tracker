@@ -40,6 +40,7 @@ export default function AddTask({ onAdd, placeHolder }: AddTasksProps) {
               }
             }}
             autoFocus
+            maxLength={500}
             placeholder={placeHolder}
             className="flex-1 bg-transparent outline-none text-sm text-(--tx) placeholder:text-(--tx3)"
           />

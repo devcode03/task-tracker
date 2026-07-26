@@ -84,7 +84,7 @@ export default function StatsPage() {
       <WeekChart data={weekData} />
 
       <div className="px-4 mt-4">
-        <p className="text-[10px] font-[family-name:var(--fm)] tracking-widest uppercase text-[var(--tx3)] mb-3">
+        <p className="text-[10px] font-(family-name:--fm) tracking-widest uppercase text-(--tx3) mb-3">
           Day by Day
         </p>
 
