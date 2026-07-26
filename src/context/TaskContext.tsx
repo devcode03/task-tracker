@@ -2,83 +2,82 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import type { TaskData, TaskStatus } from "@/lib/types";
-import { todayKey, uid } from "@/lib/utils";
-import { supabase } from "@/lib/supabase";
+import { uid } from "@/lib/utils";
+import { useSession } from "next-auth/react";
+import Loader from "@/components/ui/Loader";
 
 type TaskContextValue = {
   data: TaskData;
-  addTask: (dayKey: string, text: string) => void;
-  markTask: (dayKey: string, id: string, status: TaskStatus) => void;
-  deleteTask: (dayKey: string, id: string) => void;
-  editTask: (dayKey: string, id: string, text: string) => void;
+  isLoading: boolean;
+  userId: string | null;
+  addTask: (dayKey: string, text: string) => Promise<void>;
+  markTask: (dayKey: string, id: string, status: TaskStatus) => Promise<void>;
+  deleteTask: (dayKey: string, id: string) => Promise<void>;
+  editTask: (dayKey: string, id: string, text: string) => Promise<void>;
 };
 
 const TaskContext = createContext<TaskContextValue | null>(null);
 
 export function TaskStoreProvider({ children }: { children: React.ReactNode }) {
+  const { data: session, status } = useSession();
+  const userId = session?.user?.id ?? null;
+
   const [data, setData] = useState<TaskData>();
-  const [loaded, setLoaded] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchTasks() {
-      const { data: rows, error } = await supabase
-        .from("tasks")
-        .select("*")
-        .order("created_at", { ascending: true });
+    if (status === "loading") return;
 
-      if (error || !rows) {
-        setLoaded(true);
+    async function fetchTasks() {
+      if (!userId) {
+        setData({});
+        setIsLoading(false);
         return;
       }
 
-      const shaped: TaskData = {};
-      for (const row of rows) {
-        const key = row.day_key as string;
-        if (!shaped[key]) shaped[key] = [];
-        shaped[key].push({
-          id: row.id,
-          text: row.text,
-          status: row.status as TaskStatus,
-        });
+      setIsLoading(true);
+      try {
+        const res = await fetch(`/api/tasks?userId=${userId}`);
+        const json = await res.json();
+        setData(json.data ?? {});
+      } catch {
+        setData({});
+      } finally {
+        setIsLoading(false);
       }
-
-      const todayStr = todayKey();
-      for (const [key, tasks] of Object.entries(shaped)) {
-        if (key < todayStr) {
-          shaped[key] = tasks.map((t) =>
-            t.status === "pending" ? { ...t, status: "failed" as const } : t,
-          );
-        }
-      }
-      setData(shaped);
-      setLoaded(true);
     }
     fetchTasks();
-  }, []);
+  }, [userId, status]);
 
   async function addTask(dayKey: string, text: string) {
     const value = text.trim();
     if (!value) return;
 
-    const newId = uid();
+    const newTask = { id: uid(), text: value, status: "pending" as const };
 
     setData((prev) => ({
-      ...prev,
-      [dayKey]: [
-        ...(prev?.[dayKey] ?? []),
-        { id: newId, text: value, status: "pending" },
-      ],
+      ...(prev ?? {}),
+      [dayKey]: [...((prev ?? {})[dayKey] ?? []), newTask],
     }));
 
-    await supabase.from("tasks").insert({
-      id: newId,
-      day_key: dayKey,
-      text: value,
-      status: "pending",
+    const res = await fetchWithAuth("/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, dayKey, task: newTask }),
     });
+    if (!res.ok) {
+      setData((prev) => ({
+        ...(prev ?? {}),
+        [dayKey]: [
+          ...((prev ?? {})[dayKey] ?? []).filter((t) => t.id !== newTask.id),
+        ],
+      }));
+    }
   }
 
   async function markTask(dayKey: string, id: string, status: TaskStatus) {
+    const prevTask = data?.[dayKey]?.find((t) => t.id === id);
+
     setData((prev) => ({
       ...prev,
       [dayKey]: (prev?.[dayKey] ?? []).map((task) =>
@@ -86,21 +85,51 @@ export function TaskStoreProvider({ children }: { children: React.ReactNode }) {
       ),
     }));
 
-    await supabase.from("tasks").update({ status }).eq("id", id);
+    const res = await fetchWithAuth("/api/tasks", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, dayKey, id, updates: { status } }),
+    });
+
+    if (!res.ok && prevTask) {
+      setData((prev) => ({
+        ...prev,
+        [dayKey]: (prev?.[dayKey] ?? []).map((task) =>
+          task.id === id ? { ...task, status: prevTask.status } : task,
+        ),
+      }));
+    }
   }
 
   async function deleteTask(dayKey: string, id: string) {
+    const prevTask = data?.[dayKey]?.find((t) => t.id === id);
+    const prevIndex = data?.[dayKey]?.findIndex((t) => t.id === id) ?? -1;
+
     setData((prev) => ({
       ...prev,
       [dayKey]: (prev?.[dayKey] ?? []).filter((task) => task.id !== id),
     }));
 
-    await supabase.from("tasks").delete().eq("id", id);
+    const res = await fetchWithAuth("/api/tasks", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, dayKey, id }),
+    });
+
+    if (!res.ok && prevTask) {
+      setData((prev) => {
+        const list = [...(prev?.[dayKey] ?? [])];
+        list.splice(prevIndex, 0, prevTask);
+        return { ...prev, [dayKey]: list };
+      });
+    }
   }
 
   async function editTask(dayKey: string, id: string, text: string) {
     const value = text.trim();
     if (!value) return;
+
+    const prevText = data?.[dayKey]?.find((t) => t.id === id)?.text;
 
     setData((prev) => ({
       ...prev,
@@ -109,19 +138,34 @@ export function TaskStoreProvider({ children }: { children: React.ReactNode }) {
       ),
     }));
 
-    await supabase.from("tasks").update({ text: value }).eq("id", id);
+    const res = await fetchWithAuth("/api/tasks", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, dayKey, id, updates: { text: value } }),
+    });
+
+    if (!res.ok && prevText !== undefined) {
+      setData((prev) => ({
+        ...prev,
+        [dayKey]: (prev?.[dayKey] ?? []).map((task) =>
+          task.id === id ? { ...task, text: prevText } : task,
+        ),
+      }));
+    }
   }
   return (
     <TaskContext.Provider
-      value={{ data: data ?? {}, addTask, deleteTask, markTask, editTask }}
+      value={{
+        data: data ?? {},
+        isLoading,
+        userId,
+        addTask,
+        deleteTask,
+        markTask,
+        editTask,
+      }}
     >
-      {loaded ? (
-        children
-      ) : (
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="w-10 h-10 rounded-full border-2 border-[var(--br)] border-t-[var(--ac)] animate-spin" />
-        </div>
-      )}
+      {isLoading ? <Loader isLoading={isLoading} /> : children}
     </TaskContext.Provider>
   );
 }
@@ -130,4 +174,16 @@ export function useTaskContext() {
   if (!ctx)
     throw new Error("useTaskContext must be used inside TaskStoreProvider");
   return ctx;
+}
+
+async function fetchWithAuth(
+  url: string,
+  options: RequestInit,
+): Promise<Response> {
+  const res = await fetch(url, options);
+  if (res.status === 401) {
+    window.location.href = "/auth/signin";
+    throw new Error("Unauthorized");
+  }
+  return res;
 }

@@ -2,8 +2,10 @@ import { Outfit, JetBrains_Mono } from "next/font/google";
 import { Cormorant_Garamond } from "next/font/google";
 import { Metadata } from "next";
 import "./globals.css";
-import BottomNav from "@/components/layout/BottomNav";
+import NavWrapper from "@/components/layout/BottomNav";
 import { TaskStoreProvider } from "@/context/TaskContext";
+import Header from "./header/header";
+import SessionWrapper from "@/components/auth/SessionWrapper";
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -37,12 +39,14 @@ export default function RootLayout({
       className={`${outfit.variable} ${jetBrainsMono.variable} ${cormorantGarmond.variable}`}
     >
       <body>
-        <div className="max-w-sm mx-auto min-h-screen relative overflow-hidden">
-          <TaskStoreProvider>
-            {children}
-            <BottomNav />
-          </TaskStoreProvider>
-        </div>
+        <SessionWrapper>
+          <div className="max-w-sm mx-auto min-h-screen relative overflow-hidden">
+            <TaskStoreProvider>
+              <Header>{children}</Header>
+              <NavWrapper />
+            </TaskStoreProvider>
+          </div>
+        </SessionWrapper>
       </body>
     </html>
   );

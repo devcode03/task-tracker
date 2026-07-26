@@ -2,7 +2,7 @@ import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 
 export default auth((req) => {
-  console.log("proxy is running:", req.nextUrl.pathname);
+  // console.log("proxy is running:", req.nextUrl.pathname);
   const isLoggedIn = !!req.auth;
   const { pathname } = req.nextUrl;
   const isAuthPage = pathname.startsWith("/auth");
