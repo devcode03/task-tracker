@@ -98,13 +98,45 @@ export async function PATCH(req: NextRequest) {
 
   const { id, updates } = await req.json();
 
+  if (!id)
+    return NextResponse.json({ error: "Missing task id" }, { status: 400 });
+
   const allowedStatuses = ["pending", "completed", "failed"];
-  if (!allowedStatuses.includes(updates?.status))
-    return NextResponse.json({ error: "Invalid task status" }, { status: 400 });
+  const fields: Record<string, unknown> = {};
+
+  if (updates?.status !== undefined) {
+    if (!allowedStatuses.includes(updates.status))
+      return NextResponse.json(
+        { error: "Invalid task status" },
+        { status: 400 },
+      );
+    fields.status = updates.status;
+  }
+
+  if (updates?.text !== undefined) {
+    const text = typeof updates.text === "string" ? updates.text.trim() : "";
+    if (!text)
+      return NextResponse.json(
+        { error: "Task text is required" },
+        { status: 400 },
+      );
+    if (text.length > 500)
+      return NextResponse.json(
+        { error: "Task text must be 500 characters or fewer" },
+        { status: 400 },
+      );
+    fields.text = text;
+  }
+
+  if (Object.keys(fields).length === 0)
+    return NextResponse.json(
+      { error: "No valid fields to update" },
+      { status: 400 },
+    );
 
   const { error } = await supabase
     .from("tasks")
-    .update({ status: updates.status })
+    .update(fields)
     .eq("id", id)
     .eq("user_id", session.user.id);
 
