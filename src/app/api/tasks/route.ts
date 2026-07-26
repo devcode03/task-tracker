@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
 
-  const allowedStatuses = ["pending", "done", "failed"];
+  const allowedStatuses = ["pending", "completed", "failed"];
   if (!allowedStatuses.includes(task?.status))
     return NextResponse.json({ error: "Invalid task status" }, { status: 400 });
 
@@ -98,7 +98,7 @@ export async function PATCH(req: NextRequest) {
 
   const { id, updates } = await req.json();
 
-  const allowedStatuses = ["pending", "done", "failed"];
+  const allowedStatuses = ["pending", "completed", "failed"];
   if (!allowedStatuses.includes(updates?.status))
     return NextResponse.json({ error: "Invalid task status" }, { status: 400 });
 
