@@ -66,14 +66,14 @@ function StatsIcon() {
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav className="fixed max-w-sm mx-auto bottom-0 left-0 right-0 h-18 flex items-center justify-around z-50 border-t border-(--br) bg-(--s1) backdrop-blur-xl">
+    <nav className="rounded-t-lg fixed max-w-sm mx-auto bottom-0 left-0 right-0 h-18 flex items-center justify-around z-50 border-t border-(--br) bg-(--s1) backdrop-blur-xl ">
       {NAV_ITEMS.map((item) => {
         const active = pathname === item.href;
         return (
           <Link
             href={item.href}
             key={item.href}
-            className=" flex flex-col items-center gap-1 text-[11px] font-medium tracking-widest uppercase px-5 py-2 rounded-xl cursor-pointer"
+            className="hover:text-(--ac) transition-colors flex flex-col items-center gap-1 text-[11px] font-medium tracking-widest uppercase px-5 py-2 rounded-xl cursor-pointer"
           >
             <span className={`${active ? "text-(--ac)" : "text-(--tx)"}`}>
               <item.Icon />

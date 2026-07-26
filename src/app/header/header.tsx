@@ -2,13 +2,19 @@
 import Image from "next/image";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import logo from "@/app/icon.png";
-import { Avt, Lgt, UserIcon, MoonIcon } from "@/components/ui/Icons";
+import { Avt, Lgt, UserIcon, MoonIcon, SunIcon } from "@/components/ui/Icons";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
 import Loader from "@/components/ui/Loader";
 
 export default function Header({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [light, setLight] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const saved = localStorage.getItem("theme");
+    if (saved) return saved === "light";
+    return window.matchMedia("(prefers-color-scheme: light)").matches;
+  });
   const menuRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(false);
   const { data: session } = useSession();
@@ -22,6 +28,10 @@ export default function Header({ children }: { children: ReactNode }) {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = light ? "light" : "";
+    localStorage.setItem("theme", light ? "light" : "dark");
+  }, [light]);
 
   if (!session?.user) return <>{children}</>;
 
@@ -64,7 +74,7 @@ export default function Header({ children }: { children: ReactNode }) {
           </button>
 
           {open && (
-            <div className="[font-family:var(--fm)] absolute right-0 mt-2 w-48 rounded-xl border border-(--bd) bg-(--bg) shadow-lg overflow-hidden z-50">
+            <div className="[font-family:var(--fm)] absolute right-0 mt-2 w-48 rounded-xl border border-(--br2) bg-(--s1) shadow-lg overflow-hidden z-50">
               <div className="py-1">
                 <p className="text-m font-medium text-(--tx) truncate px-4 pt-2.5 ">
                   {name}{" "}
@@ -81,13 +91,16 @@ export default function Header({ children }: { children: ReactNode }) {
                   Edit Profile
                 </Link>
 
-                <button className="flex items-center gap-3 px-4 py-2.5 text-sm text-(--tx) hover:text-(--ac) transition-colors w-full text-left">
-                  <MoonIcon />
+                <button
+                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-(--tx) hover:text-(--ac) transition-colors w-full text-left"
+                  onClick={() => setLight(!light)}
+                >
+                  {light ? <SunIcon /> : <MoonIcon />}
                   Toggle Theme
                 </button>
                 <Link
                   href=""
-                  onClick={() => handleLoggOff()}
+                  onClick={handleLoggOff}
                   className="flex items-center gap-3 px-4 py-2.5 text-sm text-(--tx) hover:text-(--fa) transition-colors"
                 >
                   <Lgt />

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-:root {
+:root,
+:root[data-theme="dark"] {
   --bg: #090b0f;
   --s1: #111318;
   --s2: #181b22;
@@ -23,11 +24,36 @@
   --rs: 10px
 }
 
+:root[data-theme="light"] {
+  --bg: #f5f1ea;
+  --s1: #ede7dc;
+  --s2: #e4ddd1;
+  --s3: #dbd3c6;
+  --br: rgba(60, 45, 20, .10);
+  --br2: rgba(60, 45, 20, .18);
+  --ac: #a8650a;
+  --acd: rgba(168, 101, 10, .12);
+  --co: #1a9e76;
+  --cod: rgba(26, 158, 118, .12);
+  --fa: #d44040;
+  --fad: rgba(212, 64, 64, .10);
+  --tx: #1c1710;
+  --tx2: rgba(28, 23, 16, .55);
+  --tx3: rgba(28, 23, 16, .30);
+  --ff: var(--font-body);
+  --fd: var(--font-serif);
+  --fm: var(--font-mono);
+  --r: 16px;
+  --rs: 10px;
+}
+
+
 body {
   background: var(--bg);
   color: var(--tx);
   font-family: var(--ff);
 }
+
 button {
   cursor: pointer !important;
 }
